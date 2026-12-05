@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2563EB">
+<title>SGF — Nova Nexus</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",system-ui,sans-serif}
+body{background:#020817;color:#e2e8f0;min-height:100vh}
+.topo{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:#071327;border-bottom:1px solid #16304f;position:sticky;top:0;z-index:10}
+.logo{font-weight:800;font-size:20px;color:#22d3ee}
+.logo span{display:block;font-size:11px;color:#94a3b8;font-weight:600}
+#statusFinanceiro{font-size:13px;font-weight:700}
+main{padding:16px;padding-bottom:90px}
+.pagina{display:none}
+.pagina.ativa{display:block}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+.card{background:#091a3b;border:1px solid #183251;border-radius:14px;padding:14px}
+.card .titulo{font-size:12px;color:#94a3b8;margin-bottom:6px}
+.card .valor{font-size:22px;font-weight:800}
+.verde{color:#22c55e}.azul{color:#38bdf8}.vermelho{color:#f87171}.amarelo{color:#fbbf24}
+.panel{background:#091a3b;border:1px solid #183251;border-radius:14px;padding:14px;margin-bottom:12px}
+.panel h2{font-size:16px;margin-bottom:10px;color:#e2e8f0}
+input,select{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #1e293b;background:#0f172a;color:#fff;font-size:14px}
+button{border:none;border-radius:10px;padding:12px 14px;margin:6px 4px 6px 0;cursor:pointer;font-weight:700}
+.verdeBtn{background:#16a34a;color:#fff}
+.vermelhoBtn{background:#dc2626;color:#fff}
+.escuroBtn{background:#334155;color:#fff}
+.azulBtn{background:#2563eb;color:#fff}
+.roxoBtn{background:#7c3aed;color:#fff}
+.item{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;margin:8px 0}
+.itemTitulo{font-weight:700;text-transform:capitalize}
+.itemInfo{font-size:12px;color:#94a3b8;margin:4px 0}
+.menu{position:fixed;left:0;right:0;bottom:0;height:64px;background:#071327;border-top:1px solid #16304f;display:flex;justify-content:space-around;align-items:center;z-index:20}
+.menu button{background:#0c1730;color:#e2e8f0;width:48px;height:42px;margin:0;font-size:18px;border-radius:12px}
+.item-sol{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;margin:8px 0;font-size:14px}
+.botao-sol{border:none;border-radius:8px;padding:8px 12px;margin:6px 6px 0 0;cursor:pointer;font-weight:700}
+.botao-sol.ok{background:#22c55e;color:#052e16}
+.botao-sol.no{background:#ef4444;color:#fff}
+#loginSGF{position:fixed;inset:0;z-index:9999;background:rgba(2,8,23,.96);display:flex;align-items:center;justify-content:center}
+.login-card{width:min(380px,92vw);background:#071327;border:1px solid #16304f;border-radius:16px;padding:22px}
+.login-card h2{color:#22d3ee;margin-bottom:6px}
+.login-card p{color:#94a3b8;font-size:13px;margin-bottom:14px}
+.login-card label{display:block;font-size:12px;color:#94a3b8;margin:8px 0 4px}
+.login-card .botao{width:100%;margin-top:14px;background:#22d3ee;color:#042f2e}
+.login-erro{color:#fca5a5;font-size:13px;min-height:18px;margin-top:8px}
+#appSGF.oculto{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="loginSGF">
+  <div class="login-card">
+    <h2>SGF // Nova Nexus</h2>
+    <p>Sistema de Gestão Financeira • arquivo único</p>
+    <label>Nome</label>
+    <input id="loginNome" list="listaLoginSGF" placeholder="Ex: Samuel">
+    <datalist id="listaLoginSGF"></datalist>
+    <label>Senha</label>
+    <input id="loginSenha" type="password" placeholder="senha">
+    <button class="botao" id="btnLoginSGF">ENTRAR</button>
+    <div class="login-erro" id="loginErro"></div>
+  </div>
+</div>
+
+<div id="appSGF" class="oculto">
+  <header class="topo">
+    <div class="logo">💰 SGF<span>Nova Nexus</span></div>
+    <div id="statusFinanceiro">Situação Estável</div>
+  </header>
+
+  <main>
+    <section id="dashboard" class="pagina ativa">
+      <div class="cards">
+        <div class="card"><div class="titulo">Saldo Atual</div><div class="valor verde" id="saldoAtual">R$ 0,00</div></div>
+        <div class="card"><div class="titulo">Entradas</div><div class="valor azul" id="totalEntradas">R$ 0,00</div></div>
+        <div class="card"><div class="titulo">Saídas</div><div class="valor vermelho" id="totalSaidas">R$ 0,00</div></div>
+        <div class="card"><div class="titulo">Compras</div><div class="valor amarelo" id="totalCompras">0</div></div>
+      </div>
+      <div class="panel">
+        <h2>Resumo Financeiro</h2>
+        <div id="resumoFinanceiro">Nenhuma movimentação.</div>
+      </div>
+    </section>
+
+    <section id="movimentacao" class="pagina">
+      <div class="panel">
+        <h2>Movimentação</h2>
+        <input id="valorMov" type="number" placeholder="Valor">
+        <input id="descMov" type="text" placeholder="Descrição">
+        <select id="categoriaMov">
+          <option>Geral</option><option>Missões</option><option>Equipamentos</option>
+          <option>Alimentação</option><option>Transporte</option><option>Tecnologia</option>
+          <option>Administrativo</option><option>Outros</option>
+        </select>
+        <input id="autorMov" type="text" placeholder="Responsável">
+        <button class="verdeBtn" onclick="adicionarEntrada()">➕ Adicionar</button>
+        <button class="vermelhoBtn" onclick="retirarValor()">➖ Retirar</button>
+        <button class="escuroBtn" onclick="retirarTudo()">💸 Retirar Tudo</button>
+      </div>
+    </section>
+
+    <section id="compras" class="pagina">
+      <div class="panel">
+        <h2>Compras</h2>
+        <input id="produto" type="text" placeholder="Produto">
+        <input id="quantidade" type="number" placeholder="Quantidade">
+        <input id="preco" type="number" placeholder="Preço Unitário">
+        <button class="roxoBtn" onclick="registrarCompra()">🛒 Registrar Compra</button>
+        <p style="color:#94a3b8;font-size:12px;margin-top:8px">A compra atualiza o material no SAM automaticamente.</p>
+      </div>
+      <div class="panel">
+        <h2>Histórico de Compras</h2>
+        <div id="listaCompras">Nenhuma compra.</div>
+      </div>
+    </section>
+
+    <section id="solicitacoes" class="pagina">
+      <div class="panel">
+        <h2>Solicitações do SAM</h2>
+        <p style="color:#94a3b8;font-size:13px;margin-bottom:10px">Aprovar = lança saída no caixa</p>
+        <button class="azulBtn" onclick="telaSolicitacoesSAM_SGF()">🔄 Atualizar lista</button>
+        <div id="listaSolicitacoes" style="margin-top:12px">Carregando...</div>
+      </div>
+    </section>
+
+    <section id="metas" class="pagina">
+      <div class="panel">
+        <h2>Metas Financeiras</h2>
+        <input id="metaNome" type="text" placeholder="Nome da Meta">
+        <input id="metaValor" type="number" placeholder="Valor Alvo">
+        <button class="azulBtn" onclick="criarMeta()">🎯 Criar Meta</button>
+      </div>
+      <div class="panel">
+        <h2>Lista de Metas</h2>
+        <div id="listaMetas">Nenhuma meta.</div>
+      </div>
+    </section>
+
+    <section id="historico" class="pagina">
+      <div class="panel">
+        <h2>Histórico Financeiro</h2>
+        <div id="historicoLista">Nenhum registro.</div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="menu">
+    <button onclick="abrirPagina('dashboard')" title="Dashboard">🏠</button>
+    <button onclick="abrirPagina('movimentacao')" title="Movimentação">💰</button>
+    <button onclick="abrirPagina('compras')" title="Compras">🛒</button>
+    <button onclick="abrirPagina('solicitacoes');telaSolicitacoesSAM_SGF()" title="Solicitações SAM">📋</button>
+    <button onclick="abrirPagina('metas')" title="Metas">🎯</button>
+    <button onclick="abrirPagina('historico')" title="Histórico">📜</button>
+  </nav>
+</div>
+
+<script>
+const DB = "https://nova-nexus-smn-default-rtdb.firebaseio.com";
+const SGF_URL = DB + "/sgf.json";
+const SAM_URL = DB + "/sam.json";
+const NEXUS_URL = DB + "/nexus/eventos.json";
+const SGF_SAM = DB + "/nexus/integracoes/sgf_sam";
+const SMN_MSGS = DB + "/smn/canais/sistema/msgs.json";
+const SISTEMA = "sgf";
+const RESERVA_MINIMA = 50;
+
+const SENHAS = {
+  "samuel": "k9p2xm",
+  "leonardo": "q7m4vz",
+  "talles": "r3nutj",
+  "maria clara": "h6t1kc",
+  "juan": "m8c3ys",
+  "lucas": "p4w6tr",
+  "noah": "z1a9ue",
+  "gabriel coutinho": "d7k2hs",
+  "rafael": "v5n8qm",
+  "felipe": "w4k9pz",
+  "davi": "y7c2nm"
+};
+
+let user = null;
+let dados = { saldo: 0, historico: [], compras: [], metas: [] };
+
+function norm(s) {
+  return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ");
+}
+function titleCase(s) {
+  return String(s || "").replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+}
+function money(v) { return "R$ " + Number(v || 0).toFixed(2); }
+function agora() { return new Date().toLocaleString("pt-BR"); }
+
+function abrirPagina(id) {
+  document.querySelectorAll(".pagina").forEach(function (p) { p.classList.remove("ativa"); });
+  var el = document.getElementById(id);
+  if (el) el.classList.add("ativa");
+}
+
+function montarDatalistLogin() {
+  var list = document.getElementById("listaLoginSGF");
+  list.innerHTML = "";
+  Object.keys(SENHAS).forEach(function (n) {
+    var opt = document.createElement("option");
+    opt.value = titleCase(n);
+    list.appendChild(opt);
+  });
+}
+
+async function loginSGF() {
+  var nome = document.getElementById("loginNome").value.trim();
+  var senha = document.getElementById("loginSenha").value;
+  var err = document.getElementById("loginErro");
+  err.textContent = "";
+  var key = Object.keys(SENHAS).find(function (k) { return norm(k) === norm(nome); });
+  if (!key) { err.textContent = "Membro não encontrado."; return; }
+  if (senha !== SENHAS[key]) { err.textContent = "Senha incorreta."; return; }
+  user = { nome: titleCase(nome) };
+  document.getElementById("loginSGF").style.display = "none";
+  document.getElementById("appSGF").classList.remove("oculto");
+  var autor = document.getElementById("autorMov");
+  if (autor) autor.value = user.nome;
+  await carregar();
+}
+
+async function eventoNexus(tipo, payload) {
+  try {
+    await fetch(NEXUS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tipo: tipo, origem: SISTEMA, timestamp: Date.now(), dados: payload || {} })
+    });
+  } catch (e) { console.error(e); }
+}
+
+async function enviarSMN(texto) {
+  try {
+    await fetch(SMN_MSGS, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        uid: "sgf", nome: "SGF", cargo: "Finanças",
+        texto: String(texto), createdAt: Date.now(),
+        reacoes: { fogo: 0, escudo: 0, aprovado: 0, caveira: 0 }
+      })
+    });
+  } catch (e) { console.error(e); }
+}
+
+async function carregar() {
+  try {
+    var r = await fetch(SGF_URL + "?t=" + Date.now());
+    var raw = await r.json();
+    if (raw && typeof raw === "object") {
+      dados = {
+        saldo: Number(raw.saldo) || 0,
+        historico: Array.isArray(raw.historico) ? raw.historico : [],
+        compras: Array.isArray(raw.compras) ? raw.compras : [],
+        metas: Array.isArray(raw.metas) ? raw.metas : []
+      };
+    } else {
+      dados = { saldo: 0, historico: [], compras: [], metas: [] };
+      await salvar();
+    }
+  } catch (e) {
+    console.error(e);
+    dados = { saldo: 0, historico: [], compras: [], metas: [] };
+  }
+  atualizarTudo();
+}
+
+async function salvar() {
+  await fetch(SGF_URL, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(dados)
+  });
+}
+
+function atualizarStatus() {
+  var status = document.getElementById("statusFinanceiro");
+  if (!status) return;
+  if (dados.saldo <= 0) { status.innerText = "Saldo Zerado"; status.style.color = "#EF4444"; return; }
+  if (dados.saldo < RESERVA_MINIMA) { status.innerText = "Reserva Baixa"; status.style.color = "#F59E0B"; return; }
+  status.innerText = "Situação Estável"; status.style.color = "#22C55E";
+}
+
+function atualizarDashboard() {
+  var entradas = 0, saidas = 0;
+  (dados.historico || []).forEach(function (mov) {
+    if (mov.tipo === "entrada") entradas += Number(mov.valor) || 0;
+    if (mov.tipo === "saida" || mov.tipo === "compra" || mov.tipo === "retirada_total") saidas += Number(mov.valor) || 0;
+  });
+  document.getElementById("saldoAtual").innerText = money(dados.saldo);
+  document.getElementById("totalEntradas").innerText = money(entradas);
+  document.getElementById("totalSaidas").innerText = money(saidas);
+  document.getElementById("totalCompras").innerText = (dados.compras || []).length;
+  document.getElementById("resumoFinanceiro").innerText =
+    !(dados.historico || []).length ? "Nenhuma movimentação." :
+    "Última: " + (dados.historico[0].tipo || "—") + " • Saldo " + money(dados.saldo);
+  atualizarStatus();
+}
+
+function atualizarHistorico() {
+  var html = (dados.historico || []).map(function (mov) {
+    return '<div class="item"><div class="itemTitulo">' + mov.tipo + '</div><div class="itemInfo">' +
+      money(mov.valor) + " | " + (mov.data || "") + "</div><div>" + (mov.descricao || "") + "</div></div>";
+  }).join("");
+  document.getElementById("historicoLista").innerHTML = html || '<div class="item">Nenhum registro.</div>';
+}
+
+function atualizarCompras() {
+  var html = (dados.compras || []).map(function (c) {
+    if (!c || !c.produto) return "";
+    return '<div class="item"><div class="itemTitulo">' + c.produto + '</div><div class="itemInfo">' +
+      c.qtd + "x | " + money(c.total) + "</div></div>";
+  }).join("");
+  document.getElementById("listaCompras").innerHTML = html || '<div class="item">Nenhuma compra.</div>';
+}
+
+function atualizarMetas() {
+  var html = (dados.metas || []).map(function (m) {
+    if (!m || !m.nome || !m.valor) return "";
+    var perc = m.valor > 0 ? Math.min(100, Math.round((dados.saldo / m.valor) * 100)) : 0;
+    return '<div class="item"><div class="itemTitulo">' + m.nome + '</div><div class="itemInfo">Alvo: ' +
+      money(m.valor) + "</div><div>" + perc + "%</div></div>";
+  }).join("");
+  document.getElementById("listaMetas").innerHTML = html || '<div class="item">Nenhuma meta cadastrada.</div>';
+}
+
+function atualizarTudo() {
+  atualizarDashboard();
+  atualizarHistorico();
+  atualizarCompras();
+  atualizarMetas();
+}
+
+/* SAM solicitações */
+async function carregarSolicitacoesPendentes() {
+  try {
+    var r = await fetch(SGF_SAM + "/solicitacoes.json?t=" + Date.now());
+    var json = await r.json();
+    if (!json) return [];
+    return Object.values(json).sort(function (a, b) { return (b.criado || 0) - (a.criado || 0); });
+  } catch (e) { return []; }
+}
+
+async function atualizarSolicitacao(id, patch) {
+  var r = await fetch(SGF_SAM + "/solicitacoes/" + id + ".json");
+  var atual = await r.json();
+  if (!atual) return false;
+  var novo = Object.assign({}, atual, patch, { atualizado: Date.now() });
+  var w = await fetch(SGF_SAM + "/solicitacoes/" + id + ".json", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(novo)
+  });
+  return w.ok;
+}
+
+async function aprovarSolicitacaoSAM(id) {
+  var r = await fetch(SGF_SAM + "/solicitacoes/" + id + ".json");
+  var sol = await r.json();
+  if (!sol) return alert("Solicitação não encontrada.");
+  if (sol.status === "pago") return alert("Já está paga.");
+  var valor = Number(sol.valor) || 0;
+  if (valor <= 0) return alert("Valor inválido.");
+  if (dados.saldo < valor) return alert("Saldo insuficiente no SGF.");
+
+  dados.saldo -= valor;
+  dados.historico.unshift({
+    tipo: "saida",
+    valor: valor,
+    descricao: "[SAM] " + sol.titulo + " — " + (sol.descricao || ""),
+    categoria: sol.categoria || "Administrativo",
+    autor: (user && user.nome) || "SGF",
+    data: agora(),
+    origem: "sam",
+    solicitacaoId: id
+  });
+  await salvar();
+  await atualizarSolicitacao(id, { status: "pago", decisaoSGF: "aprovado", idMovimentoSGF: "hist_" + Date.now() });
+  await eventoNexus("solicitacao_paga", { id: id, titulo: sol.titulo, valor: valor });
+  await enviarSMN("✅ SGF pagou SAM: " + sol.titulo + " — " + money(valor));
+  atualizarTudo();
+  alert("Aprovado e lançado no caixa.");
+  telaSolicitacoesSAM_SGF();
+}
+
+async function negarSolicitacaoSAM(id) {
+  await atualizarSolicitacao(id, { status: "negado", decisaoSGF: "negado" });
+  await eventoNexus("solicitacao_negada", { id: id });
+  telaSolicitacoesSAM_SGF();
+}
+
+async function telaSolicitacoesSAM_SGF() {
+  var lista = await carregarSolicitacoesPendentes();
+  var box = document.getElementById("listaSolicitacoes");
+  if (!lista.length) {
+    box.innerHTML = '<div class="item-sol">Nenhuma solicitação do SAM.</div>';
+    return;
+  }
+  box.innerHTML = lista.map(function (s) {
+    var botoes = s.status === "pendente"
+      ? '<button class="botao-sol ok" onclick="aprovarSolicitacaoSAM(\'' + s.id + '\')">Aprovar e pagar</button>' +
+        '<button class="botao-sol no" onclick="negarSolicitacaoSAM(\'' + s.id + '\')">Negar</button>'
+      : "<small>Sem ações</small>";
+    return '<div class="item-sol"><b>' + (s.titulo || "—") + "</b> — " + money(s.valor) +
+      "<br>Status: <b>" + (s.status || "—") + "</b><br>Solicitante: " + (s.solicitante || "—") +
+      "<br><small>" + (s.descricao || "") + "</small><br>" + botoes + "</div>";
+  }).join("");
+}
+
+/* Compra → SAM recursos */
+function chaveMaterial(nome) {
+  return String(nome || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .trim().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
+}
+
+async function enviarCompraParaSAM(produto, qtd, total, autor) {
+  var chave = chaveMaterial(produto);
+  if (!chave) return false;
+  try {
+    var r = await fetch(SAM_URL + "?t=" + Date.now());
+    var sam = await r.json();
+    if (!sam || typeof sam !== "object") sam = { recursos: {}, simpatizantes: 0, historico: {} };
+    if (!sam.recursos || typeof sam.recursos !== "object") sam.recursos = {};
+    if (!sam.historico || typeof sam.historico !== "object") sam.historico = {};
+    sam.recursos[chave] = (Number(sam.recursos[chave]) || 0) + Number(qtd);
+    sam.historico["h" + Date.now() + "_sgf"] = {
+      texto: "🛒 SGF comprou +" + qtd + " de " + produto + " (" + money(total) + ")",
+      em: agora(),
+      por: autor || "SGF"
+    };
+    var w = await fetch(SAM_URL, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        recursos: sam.recursos,
+        simpatizantes: Number(sam.simpatizantes) || 0,
+        historico: sam.historico
+      })
+    });
+    if (!w.ok) return false;
+    await eventoNexus("compra_material_sam", { produto: produto, chave: chave, qtd: Number(qtd), total: Number(total) });
+    return true;
+  } catch (e) {
+    console.error(e);
+    return false;
+  }
+}
+
+async function adicionarEntrada() {
+  var valor = Number(document.getElementById("valorMov").value);
+  var descricao = document.getElementById("descMov").value || "Sem descrição";
+  var categoria = document.getElementById("categoriaMov").value || "Geral";
+  var autor = document.getElementById("autorMov").value || (user && user.nome) || "Sistema";
+  if (!valor || valor <= 0) return alert("Valor inválido");
+  dados.saldo += valor;
+  dados.historico.unshift({ tipo: "entrada", valor: valor, descricao: descricao, categoria: categoria, autor: autor, data: agora() });
+  await salvar();
+  await enviarSMN("💰 Entrada de " + money(valor) + " — " + descricao);
+  atualizarTudo();
+}
+
+async function retirarValor() {
+  var valor = Number(document.getElementById("valorMov").value);
+  var descricao = document.getElementById("descMov").value || "Sem descrição";
+  var categoria = document.getElementById("categoriaMov").value || "Geral";
+  var autor = document.getElementById("autorMov").value || (user && user.nome) || "Sistema";
+  if (!valor || valor <= 0) return alert("Valor inválido");
+  if (dados.saldo - valor < 0) return alert("Saldo insuficiente");
+  dados.saldo -= valor;
+  dados.historico.unshift({ tipo: "saida", valor: valor, descricao: descricao, categoria: categoria, autor: autor, data: agora() });
+  await salvar();
+  await enviarSMN("💸 Saída de " + money(valor) + " — " + descricao);
+  atualizarTudo();
+}
+
+async function retirarTudo() {
+  if (dados.saldo <= 0) return;
+  var saldoAtual = dados.saldo;
+  dados.saldo = 0;
+  dados.historico.unshift({ tipo: "retirada_total", valor: saldoAtual, descricao: "Retirada Total", categoria: "Sistema", autor: (user && user.nome) || "Sistema", data: agora() });
+  await salvar();
+  await enviarSMN("💸 Caixa zerado — " + money(saldoAtual));
+  atualizarTudo();
+}
+
+async function registrarCompra() {
+  var produto = document.getElementById("produto").value.trim();
+  var qtd = Number(document.getElementById("quantidade").value);
+  var preco = Number(document.getElementById("preco").value);
+  var total = qtd * preco;
+  var autor = (document.getElementById("autorMov") && document.getElementById("autorMov").value) || (user && user.nome) || "Sistema";
+  if (!produto || qtd <= 0 || preco <= 0) return alert("Dados inválidos");
+  if (dados.saldo < total) return alert("Saldo insuficiente");
+
+  dados.saldo -= total;
+  dados.compras.unshift({ produto: produto, qtd: qtd, preco: preco, total: total, data: agora() });
+  dados.historico.unshift({ tipo: "compra", valor: total, descricao: qtd + "x " + produto, categoria: "Compras", autor: autor, data: agora() });
+  await salvar();
+
+  var okSam = await enviarCompraParaSAM(produto, qtd, total, autor);
+  await enviarSMN("🛒 Compra: " + qtd + "x " + produto + " — " + money(total) + (okSam ? " → SAM atualizado" : " → falha SAM"));
+  atualizarTudo();
+  alert(okSam ? ("Compra ok.\nSAM: +" + qtd + " " + produto) : "Compra no SGF ok; SAM não atualizou.");
+}
+
+async function criarMeta() {
+  var nome = document.getElementById("metaNome").value;
+  var valor = Number(document.getElementById("metaValor").value);
+  if (!nome || valor <= 0) return alert("Meta inválida");
+  dados.metas.unshift({ nome: nome, valor: valor });
+  await salvar();
+  await enviarSMN("🎯 Nova meta: " + nome + " (" + money(valor) + ")");
+  atualizarTudo();
+}
+
+window.abrirPagina = abrirPagina;
+window.adicionarEntrada = adicionarEntrada;
+window.retirarValor = retirarValor;
+window.retirarTudo = retirarTudo;
+window.registrarCompra = registrarCompra;
+window.criarMeta = criarMeta;
+window.telaSolicitacoesSAM_SGF = telaSolicitacoesSAM_SGF;
+window.aprovarSolicitacaoSAM = aprovarSolicitacaoSAM;
+window.negarSolicitacaoSAM = negarSolicitacaoSAM;
+
+window.addEventListener("load", function () {
+  montarDatalistLogin();
+  document.getElementById("btnLoginSGF").onclick = loginSGF;
+  document.getElementById("loginSenha").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") loginSGF();
+  });
+});
+</script>
+</body>
+</html>
